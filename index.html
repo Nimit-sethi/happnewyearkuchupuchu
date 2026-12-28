@@ -235,20 +235,32 @@ function sky(){
 }
 /* ---------- sound, made in the browser ---------- */
 let ac,out;
-const wake=()=>{try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=quiet?0:1;out.connect(ac.destination)}ac.resume()}catch{}};
+const wake=()=>{try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=quiet?0:1;out.connect(ac.destination)}ac.resume();typewriter.load()}catch{}};
 function tone(f,t=0,d=1.2,v=.12){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(out);o.start(n);o.stop(n+d)}
 function boom(){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*.7,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**4;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=700;g.gain.value=.22;s.connect(f).connect(g).connect(out);s.start()}
 
-function key(ch){ // one typewriter key: a sharp click, then the soft thud of the roller
-  if(!ac)return;const n=ac.currentTime,space=ch===' ',d=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate),a=d.getChannelData(0);
-  for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**6;
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),e=ac.createGain();
-  s.buffer=d;f.type='bandpass';f.Q.value=.8;f.frequency.value=(space?1300:2500)+Math.random()*900;g.gain.value=(space?.3:.42)*(.8+Math.random()*.4);
-  s.connect(f).connect(g).connect(out);s.start(n);
-  o.frequency.setValueAtTime(170,n);o.frequency.exponentialRampToValueAtTime(75,n+.05);e.gain.setValueAtTime(.09,n);e.gain.exponentialRampToValueAtTime(.0001,n+.07);
-  o.connect(e).connect(out);o.start(n);o.stop(n+.08);
+const KEY_VOLUME=1; // typewriter loudness: .5 is half as loud, 0 is silent
+const TAPS=[196,220,247,294]; // low notes that sit inside the music's own key
+function key(){ // one typewriter key: a quiet, warm, felt-like tap
+  if(!ac||!KEY_VOLUME)return;const n=ac.currentTime,v=KEY_VOLUME*(.75+Math.random()*.4),hz=TAPS[Math.random()*4|0],d=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate),a=d.getChannelData(0),rise=ac.sampleRate*.008;
+  for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.min(1,i/rise)*(1-i/a.length)**3;
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=d;f.type='lowpass';f.Q.value=.2;f.frequency.value=520;g.gain.value=.08*v;s.connect(f).connect(g).connect(out);s.start(n);
+  // the note plus its octave, so small phone speakers can carry it
+  [[hz,.034,.17],[hz*2,.016,.12]].forEach(([q,l,len])=>{const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=q;e.gain.setValueAtTime(0,n);e.gain.linearRampToValueAtTime(l*v,n+.01);e.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(e).connect(out);o.start(n);o.stop(n+len+.01)});
 }
-const bell=()=>{tone(2093,0,.9,.05);tone(4186,0,.5,.015)};
+const TYPE_VOLUME=.06; // typewriter recording: .03 is half as loud, 0 is silent
+const typewriter={ // a real recording, repeated for as long as the letter is typing
+  load(){this.ready=this.ready||fetch('typewriter.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ac.decodeAudioData(a)).then(b=>{this.clip=b}).catch(()=>{this.ready=null})},
+  async start(){
+    if(!ac)return;this.want=true;this.load();await this.ready;
+    if(!this.want||!this.clip||this.src)return;
+    const s=this.src=ac.createBufferSource(),e=this.level=ac.createGain(),n=ac.currentTime;s.buffer=this.clip;s.loop=true;
+    e.gain.setValueAtTime(0,n);e.gain.linearRampToValueAtTime(TYPE_VOLUME,n+.12);s.connect(e).connect(out);s.start();
+  },
+  stop(){this.want=false;if(!this.src)return;const n=ac.currentTime;this.level.gain.cancelScheduledValues(n);this.level.gain.setTargetAtTime(0,n,.06);this.src.stop(n+.4);this.src=null}
+};
+const bell=()=>{tone(1047,0,1.1,.022);tone(1568,.02,.9,.01)};
 
 /* ---------- background music: an original slow love theme in G, played live ---------- */
 const MUSIC_VOLUME=.9; // background music level: 0 is silent, .5 is very quiet
@@ -348,7 +360,7 @@ const CAMERA='<svg viewBox="0 0 100 84" aria-hidden="true"><path d="M34 6h28l7 1
 
 /* ---------- the surprise itself ---------- */
 function play(root,g,onClose){
-  music.stop();root.replaceChildren();
+  music.stop();typewriter.stop();root.replaceChildren();
   const box=el('div','play'),bg=el('div','sky'),cv=el('canvas'),act=el('div','act');
   bg.innerHTML=sky();box.append(bg,cv,act);root.append(box);
   const snd=el('button','btn shut snd'),label=()=>{snd.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${quiet?'<path d="m17 9 5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>'}</svg>`;snd.setAttribute('aria-label',quiet?'Turn sound on':'Turn sound off')};
@@ -386,7 +398,7 @@ function play(root,g,onClose){
   const camera=()=>{
     let n=0;const c=el('div','cam'),lcd=el('div','lcd'),im=el('img'),num=el('span'),keys=el('div','keys'),pad=el('div','pad'),says=el('p','hand says');says.setAttribute('aria-live','polite');
     const turn=d=>{n=(n+d+cam.length)%cam.length;im.src=cam[n].src;im.alt=cam[n].text||`Photo ${n+1} from ${g.from}`;num.textContent=`${n+1} / ${cam.length}`;says.textContent=cam[n].text};
-    [['‹','Previous photo',-1],['›','Next photo',1]].forEach(([s,l,d])=>{const b=el('button','',s);b.type='button';b.setAttribute('aria-label',l);b.onclick=()=>{wake();key('a');turn(d)};pad.append(b)});
+    [['‹','Previous photo',-1],['›','Next photo',1]].forEach(([s,l,d])=>{const b=el('button','',s);b.type='button';b.setAttribute('aria-label',l);b.onclick=()=>{wake();key();turn(d)};pad.append(b)});
     lcd.append(im,num);keys.append(el('i'),pad,el('i'));c.append(lcd,keys);turn(0);
     show(title('Found on the ','camera'),c,says,...(cam.length>1?[el('p','tip','Use the arrows to flip through')]:[]),go('Put it back',()=>kept(true)));
   };
@@ -429,25 +441,25 @@ function play(root,g,onClose){
       const box=el('div',c),done=el('span'),rest=el('span','rest',text);box.append(done,rest);p.append(box);return{text,ls:split(text),done,rest}});
     p.insertAdjacentHTML('afterbegin',STAMP);p.tabIndex=0;p.setAttribute('aria-label','Your note');
     desk.append(p);desk.insertAdjacentHTML('beforeend',WRITER);
-    const keys=all('.k',desk),bar=keys[keys.length-1],pace=Math.max(20,Math.min(85,32000/parts[1].ls.length));
+    const keys=all('.k',desk),bar=keys[keys.length-1],pace=Math.max(44,Math.min(80,64000/parts[1].ls.length));
     let n=0,i=0,timer=0,follow=true,over=false;parts[0].rest.before(caret);
     p.onwheel=p.ontouchmove=()=>{follow=false};
     const press=ch=>{const k=ch===' '?bar:keys[Math.random()*(keys.length-1)|0];k.classList.add('down');setTimeout(()=>k.classList.remove('down'),90)};
-    const finish=()=>{clearTimeout(timer);over=true;parts.forEach(x=>{x.done.textContent=x.text;x.rest.textContent=''});desk.classList.add('typed');b.textContent='Play it again';bell();
+    const finish=()=>{clearTimeout(timer);typewriter.stop();over=true;parts.forEach(x=>{x.done.textContent=x.text;x.rest.textContent=''});desk.classList.add('typed');b.textContent='Play it again';bell();
       [.15,.85,.5].forEach((x,k)=>setTimeout(()=>fire(x,.3-(k%2)*.12,COL[k+1]),300+k*500));
       if(!calm)for(let k=0;k<14;k++){const h=el('span','love');h.innerHTML=`<svg viewBox="0 0 24 24"><path d="${HEART}" fill="${COL[1+k%3===2?0:1+k%3]}"/></svg>`;h.style.cssText=`left:${3+(k*37)%92}%;width:${18+k%4*7}px;animation-delay:${k*.28}s`;h.onanimationend=()=>h.remove();box.append(h)}};
     const type=()=>{
-      if(!p.isConnected||over)return;
+      if(!p.isConnected)return typewriter.stop();if(over)return;
       const x=parts[n],ch=x.ls[i++];x.done.textContent+=ch;x.rest.textContent=x.ls.slice(i).join('');
       if(follow)p.scrollTop=caret.offsetTop-p.clientHeight*.7;
-      if(ch==='\n'){if(x.ls[i]!=='\n')bell()}else{key(ch);press(ch)}
+      if(ch==='\n'){if(x.ls[i]!=='\n')bell()}else{if(!typewriter.clip&&ch!==' '&&Math.random()<.55)key();press(ch)}
       let wait=ch==='\n'?320:/[.!?।]/.test(ch)?pace+260:ch===','?pace+130:pace*(.7+Math.random()*.6);
       if(i>=x.ls.length){if(++n>=parts.length)return void(timer=setTimeout(finish,350));i=0;parts[n].rest.before(caret);bell();wait=520}
       timer=setTimeout(type,wait);
     };
     const b=go('Show it all',()=>over?begin():finish());
     show(desk,b);
-    if(calm)finish();else timer=setTimeout(type,900);
+    if(calm)finish();else timer=setTimeout(()=>{typewriter.start();type()},900);
   };
   begin();
 }
