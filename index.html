@@ -28,10 +28,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .in{max-width:1120px;margin:auto}
 
 /* the scene */
-.sky{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#042630 0,var(--sky) 30%,var(--sea) 68%,var(--glow) 100%)}
+.sky{position:absolute;inset:0;overflow:hidden;will-change:transform;background:linear-gradient(#042630 0,var(--sky) 30%,var(--sea) 68%,var(--glow) 100%)}
 .stars{position:absolute;inset:0;width:100%;height:100%}
 .city{position:absolute;left:0;bottom:0;width:100%;height:46%;display:block}
-.moon{display:block;filter:drop-shadow(0 0 34px #fff0b366)}
+.moon{display:block;border-radius:50%;box-shadow:0 0 40px #fff0b34d}
 .hands{transition:transform 1.5s cubic-bezier(.5,0,.3,1)}
 .moon .min{transform:rotate(-6deg);transform-origin:100px 100px;transition:transform 1.6s cubic-bezier(.6,0,.3,1.4)}
 .moon .hr{transform:rotate(-.5deg);transform-origin:100px 100px;transition:transform 1.6s}
@@ -132,9 +132,10 @@ fieldset{border:0;padding:0;margin:0}
 .paper .sign{font:700 clamp(21px,5.6cqw,26px)/1.35 Kalam,Mukta,cursive;color:var(--rani);text-align:right;margin-top:22px;transform:rotate(-3deg);transform-origin:right}
 .stamp{position:absolute;top:18px;right:18px;width:70px;transform:rotate(5deg)}
 .paper .rest{color:transparent}
-.paper .caret{display:inline-block;width:0;height:1.1em;vertical-align:text-bottom;box-shadow:1px 0 0 1px var(--rani);animation:blink .9s steps(2) infinite}
+.paper .caret{position:absolute;left:0;top:0;width:0;height:1.1em;box-shadow:1px 0 0 1px var(--rani);animation:blink .9s steps(2) infinite}
 .typed .caret{display:none}
-.writer{position:relative;display:block;width:100%;height:auto;max-height:25cqh;margin-top:-2.6%;flex:none}
+.lite .writer .k{transition:none}
+.writer{position:relative;will-change:transform;display:block;width:100%;height:auto;max-height:25cqh;margin-top:-2.6%;flex:none}
 .writer .k{transition:transform .09s}.writer .k.down{transform:translateY(5px)}
 @container (min-width:760px){.desk{padding-top:0}.act:has(.desk){padding-top:4cqh}}
 @container (max-width:500px){.paper{width:91%;padding:20px 16px 36px}.paper .dear{font-size:21px;padding-right:62px;min-height:66px}.stamp{width:56px;top:12px;right:10px}}
@@ -144,9 +145,10 @@ fieldset{border:0;padding:0;margin:0}
 .act .pre{font-family:"Playfair Display","Yatra One",Mukta,serif;font-weight:700;font-size:clamp(29px,8cqw,46px);line-height:1.12;color:#fbeedd}
 .pre em{color:#f7a9b8;font-weight:500}
 .act .hand,.zoom .hand{font:600 clamp(23px,3.2cqh,28px)/1.2 Caveat,Kalam,Mukta,cursive;color:#fbeedd;text-shadow:0 1px 8px #04222acc}
-.act>.vinyl{width:min(540px,96cqw,72cqh);height:auto;margin-block:auto;flex:none}
-.vinyl .disc,.vinyl .arm{transform-box:view-box;transform-origin:200px 200px}
-.vinyl .arm{transform-origin:345px 78px;transform:rotate(-19deg);transition:transform .7s}
+.act>.vinyl{position:relative;width:min(540px,96cqw,72cqh);aspect-ratio:1;margin-block:auto;flex:none}
+.vinyl svg{position:absolute;inset:0;width:100%;height:100%}
+.vinyl .disc,.vinyl .arm{will-change:transform} /* own layers, so turning them never redraws the page */
+.vinyl .arm{transform-origin:86.25% 19.5%;transform:rotate(-19deg);transition:transform .7s}
 .spin .disc{animation:spin 9s linear infinite}.spin .arm{transform:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .kept{margin-block:auto;display:grid;justify-items:center;gap:3cqh;width:100%;flex:none}
@@ -218,6 +220,8 @@ const COL=['#fff0b3','#ff5c93','#7fe3d4','#ff8f7a','#ffffff'];
 const $=i=>document.getElementById(i), all=(s,r=document)=>[...r.querySelectorAll(s)];
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lite=matchMedia('(pointer:coarse)').matches; // phones and tablets: same show, lighter effects
+if(lite)document.documentElement.classList.add('lite');
 
 /* ---------- drawing ---------- */
 const MOON=`<svg class="moon" viewBox="0 0 200 200" role="img" aria-label="Moon shaped like a clock"><circle cx="100" cy="100" r="98" fill="#fff0b3"/><path d="M100 2a98 98 0 0 1 0 196 112 112 0 0 0 0-196" fill="#f3d98a"/><g fill="#eed58c"><circle cx="52" cy="70" r="13"/><circle cx="66" cy="142" r="18"/><circle cx="140" cy="60" r="9"/><circle cx="142" cy="136" r="12"/></g>${Array.from({length:12},(_,i)=>`<rect x="${i%3?98:96}" y="10" width="${i%3?4:8}" height="${i%3?10:18}" rx="2" fill="#06282e" transform="rotate(${i*30} 100 100)"/>`).join('')}<g fill="#06282e"><rect class="hr" x="95" y="52" width="10" height="56" rx="5"/><rect class="min" x="97" y="26" width="6" height="84" rx="3"/><circle cx="100" cy="100" r="9"/></g><circle cx="100" cy="100" r="4" fill="#d81159"/></svg>`;
@@ -270,14 +274,14 @@ const music=(()=>{
   // [beat, note, length in beats], one row per bar
   const TUNE=[[[0,74,2],[2,71,1],[3,74,1]],[[0,78,3],[3,76,1]],[[0,79,2],[2,78,1],[3,76,1]],[[0,74,4]],[[0,76,1.5],[1.5,79,.5],[2,83,2]],[[0,79,2],[2,74,2]],[[0,72,1],[1,76,1],[2,81,2]],[[0,79,2],[2,78,2]]];
   const hz=m=>440*2**((m-69)/12);
-  let bus,timer,bar,at;
+  let bus,timer,bar,at,bright;
   const voice=(m,t,d,v,type='sine',soft=.012)=>{
-    const o=ac.createOscillator(),e=ac.createGain();o.type=type;o.frequency.value=hz(m);
+    const o=ac.createOscillator(),e=ac.createGain();type==='keys'?o.setPeriodicWave(bright):o.type=type;o.frequency.value=hz(m);
     e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+soft);
     if(soft>.1){e.gain.setValueAtTime(v,t+d*.6);e.gain.linearRampToValueAtTime(0,t+d)}else e.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(e).connect(bus);o.start(t);o.stop(t+d+.05);
   };
-  const key=(m,t,d,v)=>{voice(m,t,d,v);voice(m+12,t,d*.5,v*.22);voice(m+19,t,d*.25,v*.07)};
+  const key=(m,t,d,v)=>{if(lite)return voice(m,t,Math.min(d,2.6),v,'keys');voice(m,t,d,v);voice(m+12,t,d*.5,v*.22);voice(m+19,t,d*.25,v*.07)};
   const playBar=()=>{
     const i=bar%8,c=ARP[i],len=BEAT*4;
     key(BASS[i]+12,at,len,.13);voice(BASS[i],at,len,.12);
@@ -289,9 +293,16 @@ const music=(()=>{
   return{
     start(){
       if(!ac||timer)return;
-      bus=ac.createGain();const now=ac.currentTime,room=ac.createConvolver(),wet=ac.createGain(),n=ac.sampleRate*2.4,ir=ac.createBuffer(2,n,ac.sampleRate);
+      bus=ac.createGain();const now=ac.currentTime;
+      if(lite){
+        bright=ac.createPeriodicWave(new Float32Array(4),new Float32Array([0,1,.16,.04]),{disableNormalization:true});
+        const echo=ac.createDelay(1),back=ac.createGain(),wet=ac.createGain();echo.delayTime.value=.27;back.gain.value=.38;wet.gain.value=.3;
+        bus.connect(out);bus.connect(echo);echo.connect(back).connect(echo);echo.connect(wet).connect(out);
+      }else{
+      const room=ac.createConvolver(),wet=ac.createGain(),n=ac.sampleRate*2.4,ir=ac.createBuffer(2,n,ac.sampleRate);
       for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}
       room.buffer=ir;wet.gain.value=.35;bus.connect(out);bus.connect(room).connect(wet).connect(out);
+      }
       bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(MUSIC_VOLUME,now+4);
       bar=0;at=now+1.4;const run=()=>{while(at<ac.currentTime+1.6)playBar()};run();timer=setInterval(run,300);
     },
@@ -308,7 +319,7 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 /* ---------- fireworks ---------- */
 function fireworks(cv){
   const c=cv.getContext('2d');let ps=[],raf=0,W=0,H=0;
-  const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)};
+  const size=()=>{const d=lite?1:Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)};
   const tick=()=>{
     if(!cv.isConnected)return;
     c.globalCompositeOperation='destination-out';c.fillStyle='#0003';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
@@ -320,7 +331,7 @@ function fireworks(cv){
     c.globalAlpha=1;ps.push(...add);
     if(ps.length)raf=requestAnimationFrame(tick);else{raf=0;c.clearRect(0,0,W,H)}
   };
-  const burst=(x,y,col)=>Array.from({length:90},(_,i)=>{const a=i/90*6.283,s=(i%3+1.4)*Math.min(W,520)/250*(.85+Math.random()*.3);return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.03,k:.975,l:60+Math.random()*30,r:i%3?1.7:2.4,c:i%4?col:'#fff'}});
+  const burst=(x,y,col)=>Array.from({length:lite?54:90},(_,i)=>{const a=i/(lite?54:90)*6.283,s=(i%3+1.4)*Math.min(W,520)/250*(.85+Math.random()*.3);return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.03,k:.975,l:60+Math.random()*30,r:i%3?1.7:2.4,c:i%4?col:'#fff'}});
   return (fx,fy,col,done)=>{
     if(calm){done?.();return}
     if(!raf)size();
@@ -345,18 +356,23 @@ const WRITER=`<svg class="writer" viewBox="0 0 600 200" aria-hidden="true">
 const PAST=CONFIG.year-1;
 function vinyl(to,from){
   const d=el('div');
-  d.innerHTML=`<svg class="vinyl" viewBox="0 0 400 400" aria-hidden="true"><defs><path id="arcTop" d="M42 200a158 158 0 0 1 316 0"/><path id="arcLow" d="M24 200a176 176 0 0 0 352 0"/><linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>
-<circle cx="200" cy="209" r="140" fill="#021419" opacity=".5"/><g class="disc"><circle cx="200" cy="200" r="138" fill="#171214"/>${[128,119,110,101,92,83].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="#3b3235" stroke-width="1.5"/>`).join('')}
+  d.className='vinyl';d.innerHTML=`<svg viewBox="0 0 400 400" aria-hidden="true"><defs><path id="arcTop" d="M42 200a158 158 0 0 1 316 0"/><path id="arcLow" d="M24 200a176 176 0 0 0 352 0"/></defs>
+<circle cx="200" cy="209" r="140" fill="#021419" opacity=".5"/>
+<g font-family="Playfair Display,serif" font-weight="700" font-size="28" fill="#f5cf9b" text-anchor="middle"><text><textPath href="#arcTop" startOffset="50%">our ${PAST}, on repeat</textPath></text><text font-size="23" font-style="italic"><textPath href="#arcLow" startOffset="50%">a little record of us</textPath></text></g></svg>
+<svg class="disc" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>
+<circle cx="200" cy="200" r="138" fill="#171214"/>${[128,119,110,101,92,83].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="#3b3235" stroke-width="1.5"/>`).join('')}
 <path d="M200 200 104 101a138 138 0 0 1 62-35ZM200 200l96 99a138 138 0 0 1-62 35Z" fill="url(#gloss)"/><circle cx="200" cy="200" r="62" fill="#fbeedd"/><circle cx="200" cy="200" r="56" fill="none" stroke="#b3182c" stroke-width="2"/>
-<g text-anchor="middle" font-family="Playfair Display,Mukta,serif" font-weight="700" font-style="italic" fill="#8f1326"><text class="a" x="200" y="184"></text><text x="200" y="207" font-size="17">&amp;</text><text class="b" x="200" y="233"></text></g></g>
-<g font-family="Playfair Display,serif" font-weight="700" font-size="28" fill="#f5cf9b" text-anchor="middle"><text><textPath href="#arcTop" startOffset="50%">our ${PAST}, on repeat</textPath></text><text font-size="23" font-style="italic"><textPath href="#arcLow" startOffset="50%">a little record of us</textPath></text></g>
-<g class="arm"><path d="M345 78 350 190 312 238" fill="none" stroke="#021419" stroke-width="9" opacity=".4" transform="translate(5 7)"/><path d="M345 78 350 190 312 238" fill="none" stroke="#e8dfe0" stroke-width="6" stroke-linejoin="round"/><path d="m319 226-20 22 11 10 20-22Z" fill="#b3182c"/><circle cx="345" cy="78" r="19" fill="#e8dfe0"/><circle cx="345" cy="78" r="9" fill="#9b8c8f"/></g></svg>`;
-  const s=d.firstChild;[['.a',to],['.b',from]].forEach(([q,v])=>{const n=s.querySelector(q);n.textContent=v;n.setAttribute('font-size',Math.min(25,165/Math.max(1,v.length)))});
+<g text-anchor="middle" font-family="Playfair Display,Mukta,serif" font-weight="700" font-style="italic" fill="#8f1326"><text class="a" x="200" y="184"></text><text x="200" y="207" font-size="17">&amp;</text><text class="b" x="200" y="233"></text></g></svg>
+<svg class="arm" viewBox="0 0 400 400" aria-hidden="true"><path d="M345 78 350 190 312 238" fill="none" stroke="#021419" stroke-width="9" opacity=".4" transform="translate(5 7)"/><path d="M345 78 350 190 312 238" fill="none" stroke="#e8dfe0" stroke-width="6" stroke-linejoin="round"/><path d="m319 226-20 22 11 10 20-22Z" fill="#b3182c"/><circle cx="345" cy="78" r="19" fill="#e8dfe0"/><circle cx="345" cy="78" r="9" fill="#9b8c8f"/></svg>`;
+  const s=d;[['.a',to],['.b',from]].forEach(([q,v])=>{const n=s.querySelector(q);n.textContent=v;n.setAttribute('font-size',Math.min(25,165/Math.max(1,v.length)))});
   return s;
 }
 const PIXELS=['..XX...XX..','.XOOX.XOOX.','XOOOOXOOOOX','XOOOOOOOOOX','XOOOOOOOOOX','.XOOOOOOOX.','..XOOOOOX..','...XOOOX...','....XOX....','.....X.....'];
 const pixelHeart=full=>`<svg viewBox="0 0 11 10" aria-hidden="true">${PIXELS.map((row,y)=>[...row].map((c,x)=>c==='.'?'':`<path d="M${x} ${y}h1.03v1.03h-1.03z" fill="${c==='X'?'#fbeedd':full?(y<3&&x<4?'#ff8fa0':'#e23350'):'#04222a'}"/>`).join('')).join('')}</svg>`;
 const CAMERA='<svg viewBox="0 0 100 84" aria-hidden="true"><path d="M34 6h28l7 12H27Z" fill="#8f1326"/><rect x="5" y="16" width="90" height="62" rx="13" fill="#d43a52"/><path d="M5 50h90v15q0 13-13 13H18Q5 78 5 65Z" fill="#b3182c"/><circle cx="50" cy="47" r="24" fill="#fbeedd"/><circle cx="50" cy="47" r="17" fill="#2e0710"/><circle cx="50" cy="47" r="9" fill="#7d2b3b"/><circle cx="44" cy="41" r="4" fill="#fff"/><rect x="74" y="24" width="13" height="8" rx="3" fill="#fbeedd"/></svg>';
+
+const asFile=u=>{try{return URL.createObjectURL(new Blob([Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'}))}catch{return u}};
+const lighten=d=>{d.days?.forEach(x=>{if(x.photo)x.photo=asFile(x.photo)});d.cam?.forEach(x=>{x.src=asFile(x.src)});d.photos=(d.photos||[]).map(asFile);return d};
 
 /* ---------- the surprise itself ---------- */
 function play(root,g,onClose){
@@ -373,7 +389,7 @@ function play(root,g,onClose){
   const used=(g.days||[]).filter(d=>d.title.trim()||d.photo),cam=g.cam||[];
   const title=(a,em,b='')=>{const h=el('h2','pre',a);h.append(el('em','',em),b);return h};
   const cover=()=>{
-    const v=vinyl(g.to,g.from);v.removeAttribute('aria-hidden');v.setAttribute('role','img');v.setAttribute('aria-label',`A record of ${PAST} for ${g.to} and ${g.from}`);
+    const v=vinyl(g.to,g.from);v.setAttribute('role','img');v.setAttribute('aria-label',`A record of ${PAST} for ${g.to} and ${g.from}`);
     show(v,go('Drop the needle',b=>{b.disabled=true;v.classList.add('spin');music.start();setTimeout(()=>kept(false),calm?0:1900)}));
   };
   const kept=full=>{
@@ -438,23 +454,25 @@ function play(root,g,onClose){
     const split=s=>window.Intl?.Segmenter?[...new Intl.Segmenter().segment(s)].map(x=>x.segment):[...s]; // whole letters, so Hindi vowel signs and emoji are never typed in halves
     const desk=el('div','desk'),p=el('div','paper'),caret=el('span','caret');
     const parts=[['dear',`Dear ${g.to},`],['body',g.note.trim()||`Thank you for being in my ${CONFIG.year-1}. I can’t wait to see what we do with ${CONFIG.year}.`],['sign',g.from]].map(([c,text])=>{
-      const box=el('div',c),done=el('span'),rest=el('span','rest',text);box.append(done,rest);p.append(box);return{text,ls:split(text),done,rest}});
+      const box=el('div',c),ls=split(text),at=ls.map(ch=>el('span','rest',ch));box.append(...at);p.append(box);return{text,ls,box,at}});
+    p.append(caret);
     p.insertAdjacentHTML('afterbegin',STAMP);p.tabIndex=0;p.setAttribute('aria-label','Your note');
     desk.append(p);desk.insertAdjacentHTML('beforeend',WRITER);
     const keys=all('.k',desk),bar=keys[keys.length-1],pace=Math.max(44,Math.min(80,64000/parts[1].ls.length));
-    let n=0,i=0,timer=0,follow=true,over=false;parts[0].rest.before(caret);
+    let n=0,i=0,timer=0,follow=true,over=false,line=-1,tick=0;
     p.onwheel=p.ontouchmove=()=>{follow=false};
     const press=ch=>{const k=ch===' '?bar:keys[Math.random()*(keys.length-1)|0];k.classList.add('down');setTimeout(()=>k.classList.remove('down'),90)};
-    const finish=()=>{clearTimeout(timer);typewriter.stop();over=true;parts.forEach(x=>{x.done.textContent=x.text;x.rest.textContent=''});desk.classList.add('typed');b.textContent='Play it again';bell();
+    const finish=()=>{clearTimeout(timer);typewriter.stop();over=true;parts.forEach(x=>{x.box.textContent=x.text});desk.classList.add('typed');b.textContent='Play it again';bell();
       [.15,.85,.5].forEach((x,k)=>setTimeout(()=>fire(x,.3-(k%2)*.12,COL[k+1]),300+k*500));
-      if(!calm)for(let k=0;k<14;k++){const h=el('span','love');h.innerHTML=`<svg viewBox="0 0 24 24"><path d="${HEART}" fill="${COL[1+k%3===2?0:1+k%3]}"/></svg>`;h.style.cssText=`left:${3+(k*37)%92}%;width:${18+k%4*7}px;animation-delay:${k*.28}s`;h.onanimationend=()=>h.remove();box.append(h)}};
+      if(!calm)for(let k=0;k<(lite?8:14);k++){const h=el('span','love');h.innerHTML=`<svg viewBox="0 0 24 24"><path d="${HEART}" fill="${COL[1+k%3===2?0:1+k%3]}"/></svg>`;h.style.cssText=`left:${3+(k*37)%92}%;width:${18+k%4*7}px;animation-delay:${k*.28}s`;h.onanimationend=()=>h.remove();box.append(h)}};
     const type=()=>{
       if(!p.isConnected)return typewriter.stop();if(over)return;
-      const x=parts[n],ch=x.ls[i++];x.done.textContent+=ch;x.rest.textContent=x.ls.slice(i).join('');
-      if(follow)p.scrollTop=caret.offsetTop-p.clientHeight*.7;
-      if(ch==='\n'){if(x.ls[i]!=='\n')bell()}else{if(!typewriter.clip&&ch!==' '&&Math.random()<.55)key();press(ch)}
+      const x=parts[n],s=x.at[i],ch=x.ls[i++],o=s.offsetParent===p?null:s.offsetParent,top=s.offsetTop+(o?o.offsetTop:0),left=s.offsetLeft+(o?o.offsetLeft:0)+(ch==='\n'?0:s.offsetWidth);
+      s.className='';caret.style.transform=`translate(${left}px,${top}px)`;
+      if(top!==line){line=top;caret.style.height=s.offsetHeight+'px';if(follow)p.scrollTop=top-p.clientHeight*.7}
+      if(ch==='\n'){if(x.ls[i]!=='\n')bell()}else{if(!typewriter.clip&&ch!==' '&&Math.random()<.55)key();if(!lite||tick++%2)press(ch)}
       let wait=ch==='\n'?320:/[.!?।]/.test(ch)?pace+260:ch===','?pace+130:pace*(.7+Math.random()*.6);
-      if(i>=x.ls.length){if(++n>=parts.length)return void(timer=setTimeout(finish,350));i=0;parts[n].rest.before(caret);bell();wait=520}
+      if(i>=x.ls.length){if(++n>=parts.length)return void(timer=setTimeout(finish,350));i=0;bell();wait=520}
       timer=setTimeout(type,wait);
     };
     const b=go('Show it all',()=>over?begin():finish());
@@ -479,7 +497,7 @@ async function start(){
   try{
     const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0)),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
-    play($('play'),JSON.parse(new TextDecoder().decode(plain)));
+    play($('play'),lighten(JSON.parse(new TextDecoder().decode(plain))));
   }catch{message('This link is not complete','Open the full link you were sent, right to the last letter.')}
 }
 addEventListener('hashchange',start);start();
